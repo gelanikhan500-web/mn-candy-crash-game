@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NoOr Candy Crush</title>
+    <style>
+        /* --- Cuter Theme Variables --- */
+        :root {
+            --primary: #FF8E8E;  /* Soft pink */
+            --secondary: #A8E6CF;  /* Mint green */
+            --accent: #FFD3B6;  /* Peach */
+            --gold: #FFAAA5;  /* Coral */
+            --dark: #55435F;  /* Soft purple */
+            --light: #FFF8F3;  /* Cream */
+            --success: #95D1CC;  /* Teal */
+            --warning: #FFD3A3;  /* Light orange */
+            --danger: #FF8B8B;  /* Red-pink */
+            
+            /* Theme-specific variables */
+            --map-bg-start: #FFD3E1;  /* Baby pink */
+            --map-bg-mid: #A8E6CF;  /* Mint */
+            --map-bg-end: #B5DEFF;  /* Baby blue */
+            --marker-blue: #88C9FF;  /* Sky blue */
+            --marker-pink: #FFB6C1;  /* Light pink */
+            --marker-locked-bg: #D8D8D8;
+            --marker-locked-text: #888888;
+            --top-bar-bg: linear-gradient(135deg, var(--primary), #FFAAA5);
+            --text-dark: var(--dark);
+            --progress-bg: #FFE8E8;
+            --progress-fill-score: #88C9FF;
+            --progress-fill-collect: #A8E6CF;
+            --game-screen-bg: linear-gradient(135deg, #FFF8F3, #FFF0F5);
+            --objective-bg: rgba(255, 255, 255, 0.98);
+            --board-bg: #FFFFFF;
+            --border-rad: 20px;
+            --shadow-soft: 0 8px 32px rgba(255, 107, 139, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FFD3E1 0%, #A8E6CF 100%);
+            color: var(--text-dark);
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            flex-grow: 1;
+            width: 100%;
+            display: none;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Startup Notification --- */
+        #startup-notification {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #FFD3E1, #A8E6CF);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .game-icon {
+            font-size: 80px;
+            margin-bottom: 15px;
+            animation: bounce 1s ease infinite, rotate 4s linear infinite;
+        }
+
+        .game-title {
+            color: #FF8E8E;
+            font-size: 2.5em;
+            font-weight: 800;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.8);
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, #FF8E8E, #FFAAA5, #FFD3B6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-subtitle {
+            color: #55435F;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 8px 16px;
+            border-radius: 25px;
+            border: 2px dashed #FF8E8E;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #FF8E8E, #FFAAA5);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: 700;
+            border-radius: 35px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 10px 25px rgba(255, 142, 142, 0.4);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-button:hover {
+            transform: scale(1.05) translateY(-3px);
+            box-shadow: 0 12px 30px rgba(255, 142, 142, 0.5);
+        }
+
+        .start-button::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: rotate(30deg);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(3deg); }
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) rotate(30deg); }
+            100% { transform: translateX(100%) rotate(30deg); }
+        }
+
+        /* --- Top Bar --- */
+        .top-bar {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--top-bar-bg);
+            box-shadow: 0 4px 20px rgba(255, 142, 142, 0.2);
+            flex-shrink: 0;
+            z-index: 100;
+            font-size: 0.95em;
+            font-weight: 700;
+            color: white;
+            position: relative;
+            border-bottom: 3px solid white;
+        }
+
+        .top-bar::before {
+            content: "🍬 NoOr CANDY CRUSH 🍭";
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.1em;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.15);
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 15px;
+            border-radius: 25px;
+            border: 2px solid white;
+        }
+
+        .top-bar-item {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.25);
+            padding: 8px 15px;
+            border-radius: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            min-width: 100px;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            backdrop-filter: blur(8px);
+        }
+
+        .top-bar-item i {
+            font-style: normal;
+            font-size: 1.4em;
+        }
+
+        .top-bar-item .icon-heart { color: #FF6B6B; }
+        .top-bar-item .icon-coin { color: #FFD700; }
+        .top-bar-item .icon-star { color: #FFD93D; }
+
+        #lifeRefill {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            min-width: 35px;
+            text-align: center;
+            margin-left: 5px;
+            border: 2px solid white;
+        }
+
+        /* --- Map Screen --- */
+        #map-screen {
+            background: linear-gradient(to bottom, var(--map-bg-start), var(--map-bg-mid), var(--map-bg-end));
+            overflow-y: auto;
+            position: relative;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 20px;
+        }
+
+        #map-content {
+            position: relative;
+            width: 100%;
+            min-height: calc(100% - 40px);
+            padding: 25px 15px;
+        }
+
+        .level-marker {
+            position: absolute;
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 
+                0 6px 15px rgba(0, 0, 0, 0.15),
+                inset 0 4px 10px rgba(255, 255, 255, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 5;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+            background: radial-gradient(circle at 30% 30%, var(--marker-blue), #6AAEFF);
+            transform: translateX(-50%);
+        }
+
+        .level-marker:hover {
+            transform: scale(1.1) translateX(-50%);
+            box-shadow: 
+                0 8px 20px rgba(0, 0, 0, 0.2),
+                0 0 25px rgba(136, 201, 255, 0.3);
+        }
+
+        .level-marker.unlocked:nth-child(odd) {
+            background: radial-gradient(circle at 30% 30%, var(--marker-pink), #FF9DB0);
+        }
+
+        .level-marker.locked {
+            background: linear-gradient(135deg, var(--marker-locked-bg), #C8C8C8);
+            color: var(--marker-locked-text);
+            border-color: #A0A0A0;
+            cursor: not-allowed;
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.15);
+            opacity: 0.7;
+        }
+
+        .level-marker.locked::after {
+            content: '🔒';
+            position: absolute;
+            bottom: -12px;
+            font-size: 0.9em;
+            background: linear-gradient(135deg, #55435F, #8A7090);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .level-marker.current {
+            border-color: var(--gold);
+            border-width: 4px;
+            transform: scale(1.2) translateX(-50%);
+            box-shadow: 
+                0 0 25px var(--gold),
+                0 8px 20px rgba(0, 0, 0, 0.25);
+            animation: pulse 2s infinite;
+            z-index: 6;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 25px var(--gold), 0 8px 20px rgba(0,0,0,0.25); }
+            50% { box-shadow: 0 0 35px var(--gold), 0 10px 25px rgba(0,0,0,0.3); }
+        }
+
+        /* --- Game Screen --- */
+        #game-screen {
+            background: var(--game-screen-bg);
+            padding: 8px 12px 15px 12px;
+            box-sizing: border-box;
+            align-items: center;
+            overflow-y: auto;
+            justify-content: flex-start;
+            gap: 10px;
+        }
+
+        #game-info-area {
+            width: 100%;
+            max-width: 500px;
+            background: var(--objective-bg);
+            padding: 12px 15px;
+            border-radius: 18px;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 5px;
+            box-sizing: border-box;
+            flex-shrink: 0;
+            z-index: 5;
+            position: sticky;
+            top: 8px;
+            border: 3px solid var(--accent);
+        }
+
+        #objective-text {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1em;
+            text-align: center;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        #progress-bar-container {
+            width: 100%;
+            height: 18px;
+            background: var(--progress-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+            border: 2px solid var(--accent);
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        #progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--progress-fill-score), var(--accent));
+            border-radius: 8px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 8px rgba(136, 201, 255, 0.4);
+        }
+
+        #moves-display-game {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1em;
+            color: var(--primary);
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 20px;
+            border: 2px dashed var(--accent);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        /* --- ENLARGED Game Board --- */
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 3px;
+            background: var(--board-bg);
+            padding: 12px;
+            border-radius: 18px;
+            box-shadow: 
+                0 10px 25px rgba(0, 0, 0, 0.2),
+                inset 0 0 20px rgba(255, 142, 142, 0.1);
+            position: relative;
+            user-select: none;
+            flex-shrink: 0;
+            border: 4px solid var(--accent);
+            /* ENLARGED SIZE */
+            max-width: min(92vw, 460px);
+            max-height: min(92vw, 460px);
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            z-index: 1;
+        }
+
+        .candy {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+            font-size: 28px;
+            user-select: none;
+            touch-action: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transform: scale(1);
+            z-index: 2;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .candy:hover {
+            border-color: rgba(255, 170, 165, 0.5);
+            box-shadow: 0 0 10px rgba(255, 170, 165, 0.3);
+        }
+
+        .candy.matched {
+            background: transparent !important;
+            border: none;
+            box-shadow: none;
+            opacity: 0;
+            transition: all 0.4s ease;
+            cursor: default;
+            pointer-events: none;
+            transform: scale(0.7) rotate(180deg);
+        }
+
+        /* FIXED: No zoom/scale transformation on selection */
+        .candy.selected {
+            border-color: var(--gold);
+            border-width: 3px;
+            box-shadow: 
+                0 0 15px rgba(255, 170, 165, 0.8),
+                inset 0 0 15px rgba(255, 215, 0, 0.2);
+            z-index: 100;
+            animation: selectedGlow 1.5s infinite;
+            /* NO TRANSFORM SCALE - keeps same size */
+            transform: scale(1);
+        }
+
+        @keyframes selectedGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 15px rgba(255, 170, 165, 0.8),
+                    inset 0 0 15px rgba(255, 215, 0, 0.2);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 20px rgba(255, 170, 165, 1),
+                    inset 0 0 20px rgba(255, 215, 0, 0.3);
+            }
+        }
+
+        /* --- Buttons --- */
+        #back-to-map-button {
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: 700;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            background: linear-gradient(135deg, var(--primary), #FFAAA5);
+            margin-top: 8px;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            box-shadow: 0 6px 15px rgba(255, 142, 142, 0.3);
+            border: 2px solid white;
+        }
+
+        #back-to-map-button:hover {
+            background: linear-gradient(135deg, #FFAAA5, var(--primary));
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 142, 142, 0.4);
+        }
+
+        /* --- Modal Dialog --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #FFFFFF, #FFF8F3);
+            color: var(--text-dark);
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border: 4px solid var(--primary);
+            max-width: 100%;
+            width: 350px;
+        }
+
+        .modal h2 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+
+        .modal p {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .modal button {
+            padding: 12px 24px;
+            font-size: 0.95em;
+            font-weight: 700;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 4px;
+            min-width: 120px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #modal-next-button {
+            background: linear-gradient(135deg, var(--success), #00A085);
+        }
+
+        #modal-next-button:hover {
+            background: linear-gradient(135deg, #00A085, var(--success));
+            transform: translateY(-2px);
+        }
+
+        #modal-restart-button {
+            background: linear-gradient(135deg, var(--warning), #F9A825);
+        }
+
+        #modal-restart-button:hover {
+            background: linear-gradient(135deg, #F9A825, var(--warning));
+            transform: translateY(-2px);
+        }
+
+        #modal-map-button {
+            background: linear-gradient(135deg, var(--accent), #00A8A8);
+        }
+
+        #modal-map-button:hover {
+            background: linear-gradient(135deg, #00A8A8, var(--accent));
+            transform: translateY(-2px);
+        }
+
+        /* --- SMALLER Objective Images Container --- */
+        .objective-images {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 8px 0;
+            flex-wrap: wrap;
+        }
+
+        .objective-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .objective-emoji {
+            font-size: 22px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border: 2px solid var(--accent);
+        }
+
+        .objective-count {
+            font-weight: 700;
+            color: var(--secondary);
+            font-size: 0.9em;
+            background: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            border: 1px solid var(--accent);
+        }
+
+        /* --- Media Queries --- */
+        @media (max-height: 700px) {
+            .top-bar { padding: 10px 12px; font-size: 0.85em; }
+            #game-info-area { padding: 10px 12px; top: 55px; }
+            .candy { font-size: 24px; }
+            .game-title { font-size: 2em; }
+            .game-icon { font-size: 60px; }
+            #game-board {
+                max-width: min(92vw, 400px);
+                max-height: min(92vw, 400px);
+            }
+            .objective-emoji {
+                font-size: 20px;
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .level-marker { width: 55px; height: 55px; font-size: 1.1em; }
+            .top-bar::before { display: none; }
+            .top-bar-item { min-width: 85px; padding: 6px 12px; gap: 5px; font-size: 0.9em; }
+            .candy { font-size: 22px; }
+            .game-title { font-size: 2em; }
+            #game-board {
+                max-width: min(92vw, 360px);
+                max-height: min(92vw, 360px);
+                padding: 10px;
+                gap: 2px;
+            }
+            #game-info-area {
+                padding: 10px 12px;
+                max-width: 95%;
+            }
+            .objective-emoji {
+                font-size: 18px;
+                width: 32px;
+                height: 32px;
+            }
+            .objective-count {
+                font-size: 0.85em;
+                padding: 2px 6px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            #game-board {
+                max-width: min(92vw, 340px);
+                max-height: min(92vw, 340px);
+            }
+            .candy { font-size: 20px; }
+            .objective-images {
+                gap: 6px;
+            }
+            .objective-emoji {
+                font-size: 16px;
+                width: 30px;
+                height: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Startup Notification -->
+    <div id="startup-notification">
+        <div class="game-icon">🍬</div>
+        <div class="game-title">NoOr CANDY CRUSH</div>
+        <div class="game-subtitle">Sweet Matching Adventure 🍭</div>
+        <button class="start-button" id="start-button">START GAME</button>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="top-bar-item">
+            <i class="icon-heart">❤️</i>
+            <span id="lives-display">5</span>
+            <span id="lifeRefill">30</span>
+        </div>
+        <div class="top-bar-item">
+            <i class="icon-star">⭐</i>
+            <span id="current-level-display">Lv 1</span>
+        </div>
+        <div class="top-bar-item">
+            <i class="icon-coin">🪙</i>
+            <span id="coins-display">100</span>
+        </div>
+    </div>
+
+    <!-- Map Screen -->
+    <div id="map-screen" class="screen"> 
+        <div id="map-content"></div> 
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+         <div id="game-info-area">
+             <div id="objective-text">Objective: Loading...</div>
+             <div class="objective-images" id="objective-images"></div>
+             <div id="progress-bar-container">
+                 <div id="progress-bar-fill"></div>
+             </div>
+             <div id="moves-display-game">Moves: 0</div>
+         </div>
+         <div id="game-board"></div>
+         <button id="back-to-map-button">Back to Map</button>
+    </div>
+
+    <!-- Modal Dialog -->
+    <div id="level-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Level Complete!</h2>
+            <p id="modal-message">Good job!</p>
+            <div class="modal-buttons">
+                <button id="modal-next-button">Next Level</button>
+                <button id="modal-restart-button">Restart Level</button>
+                <button id="modal-map-button">Back to Map</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const startupNotification = document.getElementById('startup-notification');
+        const startButton = document.getElementById('start-button');
+        const mapScreen = document.getElementById('map-screen');
+        const mapContent = document.getElementById('map-content');
+        const gameScreen = document.getElementById('game-screen');
+        const gameBoard = document.getElementById('game-board');
+        const livesDisplay = document.getElementById('lives-display');
+        const lifeRefillElement = document.getElementById('lifeRefill');
+        const coinsDisplay = document.getElementById('coins-display');
+        const currentLevelDisplay = document.getElementById('current-level-display');
+        const objectiveTextDisplay = document.getElementById('objective-text');
+        const objectiveImagesContainer = document.getElementById('objective-images');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const movesDisplayGame = document.getElementById('moves-display-game');
+        const modal = document.getElementById('level-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalNextButton = document.getElementById('modal-next-button');
+        const modalRestartButton = document.getElementById('modal-restart-button');
+        const modalMapButton = document.getElementById('modal-map-button');
+        const backToMapButton = document.getElementById('back-to-map-button');
+
+        // --- Game Config & State ---
+        const TOTAL_LEVELS = 20;
+        const gridWidth = 8;
+        const gridHeight = 8;
+        
+        // Candy emojis
+        const candyIcons = ['🍬', '🍭', '🍫', '🍩', '🍪', '🧁', '🎂', '🍰'];
+        const candyNames = ['Candy', 'Lollipop', 'Chocolate', 'Donut', 'Cookie', 'Cupcake', 'Cake', 'Pie'];
+        
+        const levelConfigs = generateLevels(TOTAL_LEVELS);
+
+        let currentLevelIndex = 0;
+        let highestUnlockedLevel = 1;
+        let currentLevelConfig = {};
+        let score = 0;
+        let movesLeft = 0;
+        let currentObjectiveState = {};
+        let userCoins = 100;
+        let userLives = 5;
+
+        const storageKeyBase = 'NoOrCandyCrush_v1_';
+        const unlockedLevelKey = storageKeyBase + 'unlockedLevel';
+        const coinsKey = storageKeyBase + 'coins';
+        const livesKey = storageKeyBase + 'lives';
+
+        let board = [];
+        let interactionEnabled = false;
+        let gameLocked = false;
+        let selectedCandy = null;
+
+        // --- Life Timer Config & State ---
+        const maxLives = 5;
+        const countdownDuration = 30;
+        let remainingSeconds = countdownDuration;
+        let countdownIntervalId = null;
+
+        // --- Helper Functions ---
+        function savePlayerData() {
+            try {
+                localStorage.setItem(unlockedLevelKey, highestUnlockedLevel.toString());
+                localStorage.setItem(coinsKey, userCoins.toString());
+                localStorage.setItem(livesKey, userLives.toString());
+            } catch (error) { console.error("Error saving player data:", error); }
+        }
+
+        function updateTopBarUI() {
+            livesDisplay.textContent = userLives;
+            coinsDisplay.textContent = userCoins;
+            currentLevelDisplay.textContent = `Lv ${Math.min(highestUnlockedLevel, TOTAL_LEVELS)}`;
+            updateCountdownDisplay();
+        }
+
+        function loadPlayerData() {
+            try {
+                highestUnlockedLevel = parseInt(localStorage.getItem(unlockedLevelKey) || '1', 10);
+                userCoins = parseInt(localStorage.getItem(coinsKey) || '100', 10);
+                userLives = parseInt(localStorage.getItem(livesKey) || '5', 10);
+
+                if (isNaN(highestUnlockedLevel) || highestUnlockedLevel < 1) highestUnlockedLevel = 1;
+                if (isNaN(userCoins) || userCoins < 0) userCoins = 0;
+                if (isNaN(userLives) || userLives < 0) userLives = maxLives;
+                userLives = Math.min(userLives, maxLives);
+
+                if (highestUnlockedLevel > TOTAL_LEVELS + 1) highestUnlockedLevel = TOTAL_LEVELS + 1;
+            } catch (error) {
+                console.error("Error loading player data:", error);
+                highestUnlockedLevel = 1; userCoins = 100; userLives = maxLives;
+            }
+            updateTopBarUI();
+        }
+
+        function showScreen(screenId) { 
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); 
+            document.getElementById(screenId)?.classList.add('active'); 
+        }
+
+        // --- Level Generation ---
+        function generateLevels(count) {
+            const levels = [];
+            const objTypes = ['score', 'collect'];
+            const numCandyTypes = candyIcons.length;
+
+            for (let i = 0; i < count; i++) {
+                const levelNum = i + 1;
+                const moves = 15 + Math.floor(i / 10) + Math.floor(Math.random() * 5);
+                const type = objTypes[Math.floor(Math.random() * objTypes.length)];
+                let objective = {};
+
+                if (type === 'score') {
+                    const target = 500 + (i * 40) + Math.floor(Math.random() * 150);
+                    objective = { type: 'score', target: target };
+                } else {
+                    const numTargetsToCollect = Math.min(3, 1 + Math.floor(i / 8));
+                    const targets = [];
+                    const availableIndexes = Array.from({ length: numCandyTypes }, (_, k) => k);
+
+                    for (let t = 0; t < numTargetsToCollect; t++) {
+                        if (availableIndexes.length === 0) break;
+                        const randomPoolIndex = Math.floor(Math.random() * availableIndexes.length);
+                        const candyIndex = availableIndexes.splice(randomPoolIndex, 1)[0];
+                        const countNeeded = 8 + Math.floor(i / 10) + Math.floor(Math.random() * 4);
+                        targets.push({ 
+                            index: candyIndex, 
+                            count: countNeeded,
+                            icon: candyIcons[candyIndex],
+                            name: candyNames[candyIndex]
+                        });
+                    }
+                    objective = { type: 'collect', targets: targets };
+                }
+                levels.push({ 
+                    moves: moves, 
+                    objective: objective,
+                    name: `Level ${levelNum}`
+                });
+            }
+            return levels;
+        }
+
+        // --- Map Generation ---
+        function renderMap() { 
+            mapContent.innerHTML = ''; 
+            let currentTop = 50; 
+            let currentLeftPercent = 50; 
+            let direction = 1; 
+            const horizontalVariance = 35; 
+            const verticalStep = 70; 
+            let mapHeight = currentTop; 
+            
+            for (let i = 0; i < TOTAL_LEVELS; i++) { 
+                const levelNum = i + 1; 
+                const marker = document.createElement('div'); 
+                marker.classList.add('level-marker'); 
+                marker.textContent = levelNum; 
+                marker.dataset.levelIndex = i; 
+                marker.title = levelConfigs[i]?.name || `Level ${levelNum}`;
+                
+                if (i % 5 === 0) { direction *= -1; } 
+                
+                let shift = (Math.random() * horizontalVariance * 0.6 + horizontalVariance * 0.1) * direction; 
+                currentLeftPercent += shift; 
+                currentLeftPercent = Math.max(15, Math.min(85, currentLeftPercent)); 
+                
+                marker.style.left = `${currentLeftPercent}%`; 
+                marker.style.top = `${currentTop}px`; 
+                marker.style.transform = 'translateX(-50%)'; 
+                
+                if (levelNum <= highestUnlockedLevel) { 
+                    marker.classList.add('unlocked'); 
+                    if(levelNum % 2 === 0) {
+                        marker.style.background = 'radial-gradient(circle at 30% 30%, var(--marker-pink), #FF9DB0)';
+                    }
+                    if (levelNum === highestUnlockedLevel && levelNum <= TOTAL_LEVELS) { 
+                        marker.classList.add('current'); 
+                    } 
+                    marker.addEventListener('click', handleLevelMarkerClick); 
+                } else { 
+                    marker.classList.add('locked'); 
+                } 
+                
+                mapContent.appendChild(marker); 
+                currentTop += verticalStep + Math.random() * 10; 
+                mapHeight = currentTop; 
+            } 
+            
+            mapContent.style.height = `${mapHeight + 100}px`; 
+        }
+        
+        function scrollToCurrentLevel() { 
+            const currentMarker = mapContent.querySelector('.level-marker.current');
+            if (currentMarker) {
+                currentMarker.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'center'
+                }); 
+            }
+        }
+        
+        function handleLevelMarkerClick(event) { 
+            const index = parseInt(event.currentTarget.dataset.levelIndex, 10); 
+            if (!isNaN(index)) { 
+                startGame(index); 
+            } 
+        }
+
+        // --- Life Timer Functions ---
+        function incrementStoredValue() { 
+            try { 
+                let currentVal = userLives; 
+                if (currentVal < maxLives) { 
+                    const newVal = currentVal + 1; 
+                    userLives = newVal; 
+                    localStorage.setItem(livesKey, newVal.toString()); 
+                    updateTopBarUI(); 
+                    return true; 
+                } else { 
+                    return false; 
+                } 
+            } catch (error) { 
+                console.error("Timer Error:", error); 
+                return false; 
+            } 
+        }
+        
+        function updateCountdownDisplay() { 
+            if (lifeRefillElement) { 
+                if (userLives >= maxLives || countdownIntervalId === null) { 
+                    lifeRefillElement.textContent = "Full"; 
+                } else { 
+                    lifeRefillElement.textContent = String(remainingSeconds).padStart(2, '0'); 
+                } 
+            } 
+        }
+        
+        function handleTick() { 
+            if (userLives >= maxLives) { 
+                if (countdownIntervalId) clearInterval(countdownIntervalId); 
+                countdownIntervalId = null; 
+                remainingSeconds = 0; 
+                updateCountdownDisplay(); 
+                return; 
+            } 
+            
+            remainingSeconds--; 
+            
+            if (remainingSeconds < 0) { 
+                if (incrementStoredValue()) { 
+                    remainingSeconds = countdownDuration; 
+                    if (userLives >= maxLives) { 
+                        if (countdownIntervalId) clearInterval(countdownIntervalId); 
+                        countdownIntervalId = null; 
+                        remainingSeconds = 0; 
+                    } 
+                } else { 
+                    if (countdownIntervalId) clearInterval(countdownIntervalId); 
+                    countdownIntervalId = null; 
+                    remainingSeconds = 0; 
+                } 
+            } 
+            updateCountdownDisplay(); 
+        }
+        
+        function initializeTimer() { 
+            if (!lifeRefillElement) { 
+                console.error("Life refill element not found."); 
+                return; 
+            } 
+            if (countdownIntervalId) clearInterval(countdownIntervalId); 
+            countdownIntervalId = null; 
+            
+            if (userLives >= maxLives) { 
+                remainingSeconds = 0; 
+                updateCountdownDisplay(); 
+            } else { 
+                remainingSeconds = countdownDuration; 
+                updateCountdownDisplay(); 
+                countdownIntervalId = setInterval(handleTick, 1000); 
+            } 
+        }
+
+        // --- Game Logic ---
+        function startGame(levelIndex) {
+            if (userLives <= 0) { 
+                showModal("Out of Lives!", "Wait for refill or get more.", false, false, true); 
+                return; 
+            }
+            
+            if (loadLevel(levelIndex)) { 
+                showScreen('game-screen'); 
+            } else { 
+                showScreen('map-screen'); 
+            }
+        }
+
+        function loadLevel(levelIndex) {
+            if (levelIndex < 0 || levelIndex >= levelConfigs.length) return false;
+            currentLevelIndex = levelIndex;
+            currentLevelConfig = levelConfigs[currentLevelIndex];
+            if (!currentLevelConfig || !currentLevelConfig.objective) return false;
+
+            score = 0;
+            movesLeft = currentLevelConfig.moves;
+            interactionEnabled = false;
+            board = [];
+            gameLocked = false;
+            selectedCandy = null;
+
+            currentObjectiveState = {};
+            if (currentLevelConfig.objective.type === 'collect') {
+                currentLevelConfig.objective.targets.forEach(target => {
+                    currentObjectiveState[target.index] = target.count;
+                });
+            }
+
+            createBoard();
+            updateGameScreenUI();
+
+            setTimeout(() => {
+                if (!checkForAllMatches()) {
+                    interactionEnabled = true;
+                }
+            }, 350);
+            return true;
+        }
+
+        // --- Board Creation ---
+        function createBoard() {
+            board = [];
+            gameBoard.innerHTML = '';
+
+            // Clear any existing event listeners
+            gameBoard.querySelectorAll('.candy').forEach(candy => {
+                candy.removeEventListener('click', handleCandyClick);
+            });
+
+            for (let r = 0; r < gridHeight; r++) {
+                let row = [];
+                for (let c = 0; c < gridWidth; c++) {
+                    let candyIndex;
+                    let attempts = 0;
+                    do {
+                        candyIndex = Math.floor(Math.random() * candyIcons.length);
+                        attempts++;
+                        if (attempts > 20) break;
+                    } while (
+                        (c >= 2 && row[c - 1] === candyIndex && row[c - 2] === candyIndex) ||
+                        (r >= 2 && board[r - 1][c] === candyIndex && board[r - 2][c] === candyIndex)
+                    );
+                    row.push(candyIndex);
+
+                    const candyDiv = document.createElement('div');
+                    candyDiv.classList.add('candy');
+                    candyDiv.dataset.row = r;
+                    candyDiv.dataset.col = c;
+                    candyDiv.id = `candy-${r}-${c}`;
+                    candyDiv.textContent = candyIcons[candyIndex];
+                    candyDiv.addEventListener('click', handleCandyClick);
+
+                    gameBoard.appendChild(candyDiv);
+                }
+                board.push(row);
+            }
+        }
+
+        // --- Candy Click Handler ---
+        function handleCandyClick(event) {
+            if (!interactionEnabled || gameLocked) return;
+            
+            const candy = event.currentTarget;
+            const row = parseInt(candy.dataset.row);
+            const col = parseInt(candy.dataset.col);
+            
+            // If no candy is selected, select this one
+            if (!selectedCandy) {
+                selectedCandy = candy;
+                candy.classList.add('selected');
+                return;
+            }
+            
+            // If clicking the same candy, deselect it
+            if (selectedCandy === candy) {
+                selectedCandy.classList.remove('selected');
+                selectedCandy = null;
+                return;
+            }
+            
+            // Get selected candy coordinates
+            const selectedRow = parseInt(selectedCandy.dataset.row);
+            const selectedCol = parseInt(selectedCandy.dataset.col);
+            
+            // Check if candies are adjacent
+            const isAdjacent = Math.abs(row - selectedRow) + Math.abs(col - selectedCol) === 1;
+            
+            if (isAdjacent) {
+                attemptSwap(selectedRow, selectedCol, row, col, selectedCandy, candy);
+            } else {
+                // Deselect old candy and select new one
+                selectedCandy.classList.remove('selected');
+                selectedCandy = candy;
+                candy.classList.add('selected');
+            }
+        }
+
+        function attemptSwap(r1, c1, r2, c2, candy1, candy2) {
+            interactionEnabled = false;
+            
+            // Perform swap in board
+            const temp = board[r1][c1];
+            board[r1][c1] = board[r2][c2];
+            board[r2][c2] = temp;
+            
+            // Update display
+            candy1.textContent = candyIcons[board[r1][c1]];
+            candy2.textContent = candyIcons[board[r2][c2]];
+            
+            // Deselect candies
+            candy1.classList.remove('selected');
+            candy2.classList.remove('selected');
+            selectedCandy = null;
+            
+            movesLeft--;
+            updateGameScreenUI();
+            
+            setTimeout(() => {
+                const matchesExist = checkForAllMatches();
+                
+                if (!matchesExist) {
+                    // Swap back if no match
+                    board[r2][c2] = board[r1][c1];
+                    board[r1][c1] = temp;
+                    
+                    candy1.textContent = candyIcons[board[r1][c1]];
+                    candy2.textContent = candyIcons[board[r2][c2]];
+                    
+                    movesLeft++; // Restore move
+                    updateGameScreenUI();
+                    
+                    if (!gameLocked) {
+                        interactionEnabled = true;
+                    }
+                }
+                
+                // Check for game over
+                if (movesLeft <= 0) {
+                    setTimeout(() => {
+                        checkLevelCompletion();
+                    }, 500);
+                }
+            }, 300);
+        }
+
+        // --- Update Game Screen UI ---
+        function updateGameScreenUI() {
+            movesDisplayGame.textContent = `Moves: ${movesLeft}`;
+            objectiveTextDisplay.textContent = '';
+            objectiveImagesContainer.innerHTML = '';
+
+            let progressPercent = 0;
+
+            if (currentLevelConfig.objective) {
+                if (currentLevelConfig.objective.type === 'score') {
+                    const targetScore = currentLevelConfig.objective.target;
+                    objectiveTextDisplay.textContent = `Score ${score} / ${targetScore} Points`;
+                    progressPercent = targetScore > 0 ? Math.min(100, (score / targetScore) * 100) : (score > 0 ? 100 : 0);
+                    progressBarFill.style.background = 'linear-gradient(90deg, var(--progress-fill-score), var(--accent))';
+                } else if (currentLevelConfig.objective.type === 'collect') {
+                    objectiveTextDisplay.textContent = 'Collect These Sweets:';
+                    
+                    let totalTarget = 0;
+                    let totalCollected = 0;
+
+                    currentLevelConfig.objective.targets.forEach((target, index) => {
+                        const remaining = currentObjectiveState[target.index] || 0;
+                        const collected = target.count - remaining;
+                        totalTarget += target.count;
+                        totalCollected += collected;
+
+                        const objectiveItem = document.createElement('div');
+                        objectiveItem.className = 'objective-item';
+                        
+                        const emojiDiv = document.createElement('div');
+                        emojiDiv.className = 'objective-emoji';
+                        emojiDiv.textContent = target.icon || candyIcons[target.index];
+                        
+                        const countDiv = document.createElement('div');
+                        countDiv.className = 'objective-count';
+                        countDiv.textContent = `${collected}/${target.count}`;
+                        
+                        objectiveItem.appendChild(emojiDiv);
+                        objectiveItem.appendChild(countDiv);
+                        objectiveImagesContainer.appendChild(objectiveItem);
+                    });
+
+                    progressPercent = totalTarget > 0 ? Math.min(100, (totalCollected / totalTarget) * 100) : 0;
+                    progressBarFill.style.background = 'linear-gradient(90deg, var(--progress-fill-collect), var(--success))';
+                }
+            } else {
+                objectiveTextDisplay.textContent = "Loading objective...";
+            }
+            progressBarFill.style.width = `${progressPercent}%`;
+        }
+
+        // --- Match Finding, Removing, Refilling ---
+        function removeMatches(matchedCoords) {
+            let pointsEarned = 0;
+            let collectedObjectiveItems = false;
+
+            matchedCoords.forEach(coord => {
+                const [r, c] = coord.split('-').map(Number);
+                if (r >= 0 && r < gridHeight && c >= 0 && c < gridWidth && board[r][c] !== null) {
+                    const matchedIndex = board[r][c];
+                    board[r][c] = null;
+
+                    const candyElement = document.getElementById(`candy-${r}-${c}`);
+                    if (candyElement) {
+                        candyElement.classList.add('matched');
+                    }
+
+                    pointsEarned++;
+
+                    if (currentLevelConfig.objective.type === 'collect' && currentObjectiveState.hasOwnProperty(matchedIndex) && currentObjectiveState[matchedIndex] > 0) {
+                        currentObjectiveState[matchedIndex]--;
+                        collectedObjectiveItems = true;
+                    }
+                }
+            });
+
+            if (pointsEarned > 0) {
+                userCoins += pointsEarned;
+                updateScore(pointsEarned * 15);
+                updateTopBarUI();
+                
+                if (collectedObjectiveItems || currentLevelConfig.objective.type === 'score') {
+                    updateGameScreenUI();
+                }
+            }
+
+            setTimeout(() => {
+                moveCandiesDown();
+                generateNewCandies();
+                updateFallingCandiesVisuals();
+
+                setTimeout(() => {
+                    if (!checkForAllMatches()) {
+                        if (!gameLocked) {
+                            interactionEnabled = true;
+                        }
+                        checkLevelCompletion();
+                    }
+                }, 500);
+            }, 400);
+        }
+
+        function updateFallingCandiesVisuals() {
+            for (let r = 0; r < gridHeight; r++) {
+                for (let c = 0; c < gridWidth; c++) {
+                    const candyElement = document.getElementById(`candy-${r}-${c}`);
+                    if (!candyElement) continue;
+
+                    const candyIndex = board[r][c];
+
+                    if (candyIndex !== null) {
+                        candyElement.textContent = candyIcons[candyIndex];
+                        candyElement.classList.remove('matched');
+                        // Reset transform to prevent scaling issues
+                        candyElement.style.transform = 'scale(1)';
+                    } else {
+                        if (!candyElement.classList.contains('matched')) {
+                            candyElement.classList.add('matched');
+                        }
+                    }
+                }
+            }
+        }
+
+        function moveCandiesDown() {
+            for (let c = 0; c < gridWidth; c++) {
+                let fillPos = gridHeight - 1;
+                for (let r = gridHeight - 1; r >= 0; r--) {
+                    if (board[r][c] !== null) {
+                        if (r !== fillPos) {
+                            board[fillPos][c] = board[r][c];
+                            board[r][c] = null;
+                        }
+                        fillPos--;
+                    }
+                }
+            }
+        }
+
+        function generateNewCandies() {
+            for (let c = 0; c < gridWidth; c++) {
+                for (let r = gridHeight - 1; r >= 0; r--) {
+                    if (board[r][c] === null) {
+                        const newIndex = Math.floor(Math.random() * candyIcons.length);
+                        board[r][c] = newIndex;
+                    }
+                }
+            }
+        }
+
+        function checkForAllMatches() {
+            let foundMatch = false;
+            let matches = new Set();
+
+            // Check horizontal matches
+            for (let r = 0; r < gridHeight; r++) {
+                for (let c = 0; c < gridWidth - 2; c++) {
+                    let candyIndex = board[r][c];
+                    if (candyIndex !== null && board[r][c + 1] === candyIndex && board[r][c + 2] === candyIndex) {
+                        foundMatch = true;
+                        matches.add(`${r}-${c}`);
+                        matches.add(`${r}-${c + 1}`);
+                        matches.add(`${r}-${c + 2}`);
+                        for (let k = c + 3; k < gridWidth && board[r][k] === candyIndex; k++) {
+                            matches.add(`${r}-${k}`);
+                        }
+                    }
+                }
+            }
+
+            // Check vertical matches
+            for (let c = 0; c < gridWidth; c++) {
+                for (let r = 0; r < gridHeight - 2; r++) {
+                    let candyIndex = board[r][c];
+                    if (candyIndex !== null && board[r + 1][c] === candyIndex && board[r + 2][c] === candyIndex) {
+                        foundMatch = true;
+                        matches.add(`${r}-${c}`);
+                        matches.add(`${r + 1}-${c}`);
+                        matches.add(`${r + 2}-${c}`);
+                        for (let k = r + 3; k < gridHeight && board[k][c] === candyIndex; k++) {
+                            matches.add(`${k}-${c}`);
+                        }
+                    }
+                }
+            }
+
+            if (foundMatch) {
+                removeMatches(matches);
+                return true;
+            } else {
+                return false;
+            }
+        }
+
+        function checkLevelCompletion() {
+            if (gameLocked) return;
+            let objectiveMet = false;
+
+            if (!currentLevelConfig.objective) return;
+
+            if (currentLevelConfig.objective.type === 'score') {
+                objectiveMet = score >= currentLevelConfig.objective.target;
+            } else if (currentLevelConfig.objective.type === 'collect') {
+                objectiveMet = currentLevelConfig.objective.targets.every(target => (currentObjectiveState[target.index] || 0) <= 0);
+            }
+
+            if (objectiveMet) {
+                gameLocked = true; 
+                interactionEnabled = false;
+                
+                if (currentLevelIndex + 1 >= highestUnlockedLevel) {
+                    highestUnlockedLevel = currentLevelIndex + 2;
+                    if (highestUnlockedLevel > TOTAL_LEVELS + 1) highestUnlockedLevel = TOTAL_LEVELS + 1;
+                }
+                
+                savePlayerData(); 
+                updateTopBarUI();
+                showModal(`Level ${currentLevelIndex + 1} Complete!`, "Excellent! You cleared the level! 🎉", currentLevelIndex < levelConfigs.length - 1);
+            } else if (movesLeft <= 0) {
+                gameLocked = true; 
+                interactionEnabled = false;
+                
+                const livesBeforeLoss = userLives;
+                userLives = Math.max(0, userLives - 1);
+                savePlayerData(); 
+                updateTopBarUI();
+
+                if (livesBeforeLoss >= maxLives && userLives < maxLives && countdownIntervalId === null) {
+                    initializeTimer();
+                }
+                showModal("Out of Moves!", "No more moves left. Try again?", false, true);
+            }
+        }
+        
+        function updateScore(points) { 
+            score += points; 
+            if (currentLevelConfig.objective.type === 'score') {
+                updateGameScreenUI();
+            }
+        }
+
+        // --- Modal Logic ---
+        function showModal(title, message, showNext = true, showRestart = true, showMap = true) { 
+            modalTitle.textContent = title; 
+            modalMessage.textContent = message; 
+            modalNextButton.style.display = showNext ? 'inline-block' : 'none'; 
+            modalRestartButton.style.display = showRestart ? 'inline-block' : 'none'; 
+            modalMapButton.style.display = showMap ? 'inline-block' : 'none'; 
+            modal.style.display = 'flex'; 
+        }
+        
+        function hideModal() { modal.style.display = 'none'; }
+        
+        modalNextButton.onclick = () => { 
+            hideModal(); 
+            startGame(currentLevelIndex + 1); 
+        };
+        
+        modalRestartButton.onclick = () => { 
+            hideModal(); 
+            startGame(currentLevelIndex); 
+        };
+        
+        modalMapButton.onclick = () => { 
+            hideModal(); 
+            renderMap(); 
+            showScreen('map-screen'); 
+            updateTopBarUI(); 
+        };
+        
+        backToMapButton.onclick = () => { 
+            renderMap(); 
+            showScreen('map-screen'); 
+            updateTopBarUI(); 
+        };
+
+        // --- Startup ---
+        function startGameApp() {
+            startupNotification.style.display = 'none';
+            loadPlayerData();
+            initializeTimer();
+            renderMap();
+            showScreen('map-screen');
+            
+            console.log("NoOr Candy Crush - Game Ready!");
+        }
+
+        // Start button event
+        startButton.addEventListener('click', startGameApp);
+        
+        // Auto start after 3 seconds if user doesn't click
+        setTimeout(() => {
+            if (startupNotification.style.display !== 'none') {
+                startGameApp();
+            }
+        }, 3000);
+
+        // Initial setup
+        window.onload = () => {
+            console.log("NoOr Candy Crush - Game Loading...");
+        };
+    </script>
+</body>
+</html>
